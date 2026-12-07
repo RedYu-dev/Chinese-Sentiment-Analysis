@@ -1,0 +1,20 @@
+{
+  "train": {
+    "total": 7464,
+    "positive": 3869,
+    "negative": 3595,
+    "avg_text_len": 101.05024115755627
+  },
+  "dev": {
+    "total": 1022,
+    "positive": 514,
+    "negative": 508,
+    "avg_text_len": 95.71917808219177
+  },
+  "test": {
+    "total": 1028,
+    "positive": 515,
+    "negative": 513,
+    "avg_text_len": 99.784046692607
+  }
+}

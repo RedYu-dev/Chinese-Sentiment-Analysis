@@ -1,0 +1,45 @@
+# ===== Python =====
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ===== 虚拟环境 =====
+venv/
+env/
+.venv/
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== 数据 & 模型 =====
+data/raw/*
+!data/raw/.gitkeep
+# 模型文件体积大（BERT 权重约 390MB），不入库，按 README 重新训练
+models/**
+!models/**/.gitkeep
+
+# ===== 实验输出 =====
+# 结果、图表、预测与错误样本作为交付物提交；日志不入库
+experiments/logs/*.log
+!experiments/logs/.gitkeep
+
+# ===== HuggingFace 缓存 =====
+~/.cache/huggingface/
+.cache/
+
+# ===== API Keys (严禁提交) =====
+*.key
+*.secret
+.env

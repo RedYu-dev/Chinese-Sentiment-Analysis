@@ -1,0 +1,80 @@
+# ============================================================
+# 全局配置
+# ============================================================
+
+# 随机种子（所有模块统一）
+seed: 42
+
+# 数据路径
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  train_file: "train.csv"
+  dev_file: "dev.csv"
+  test_file: "test.csv"
+
+# 数据集来源
+dataset:
+  name: "ChnSentiCorp"
+  hf_path: "lxyuan/ChnSentiCorp"       # HuggingFace datasets 路径
+  paddlenlp: "chnsenticorp"            # PaddleNLP 路径
+  official_url: "https://bj.bcebos.com/paddlenlp/datasets/ChnSentiCorp.zip"
+
+# 实验输出路径
+experiment:
+  results_dir: "experiments/results"
+  figures_dir: "experiments/figures"
+  logs_dir: "experiments/logs"
+  predictions_dir: "experiments/predictions"
+
+# 模型保存路径
+model:
+  save_dir: "models"
+
+# 设备自动检测
+device: null    # null = 自动检测 (cuda if available else cpu)
+
+# ==================== 各模型配置 ====================
+
+# 情感词典
+lexicon:
+  pos_dict_path: null    # 内置词典，不指定则用默认
+  neg_dict_path: null
+  negation_words: ["不", "没", "不是", "没有", "未", "并非"]
+  conjunctive_words: ["但是", "但", "可是", "不过", "然而"]
+
+# TF-IDF + SVM
+svm:
+  tfidf:
+    max_features: 20000
+    ngram_range: [1, 2]
+    min_df: 2
+    max_df: 0.95
+  classifier:
+    C: 1.0
+    random_state: 42
+
+# TextCNN
+textcnn:
+  embedding_dim: 300
+  filter_sizes: [2, 3, 4]
+  num_filters: 100
+  dropout: 0.5
+  batch_size: 32
+  num_epochs: 10
+  learning_rate: 0.001
+  optimizer: "adam"
+  max_length: 256
+  vocab_size: 50000
+
+# BERT
+bert:
+  model_name: "bert-base-chinese"
+  max_length: 128          # RTX 3050 4GB: 256 会爆显存，降到 128
+  batch_size: 8            # 4GB 显存安全值（原 16 会走共享内存导致极慢）
+  num_epochs: 3
+  learning_rate: 0.00002
+  weight_decay: 0.01
+  optimizer: "adamw"
+  gradient_accumulation_steps: 2   # 有效 batch = 8*2 = 16，与原始配置等价
+  gradient_checkpointing: false

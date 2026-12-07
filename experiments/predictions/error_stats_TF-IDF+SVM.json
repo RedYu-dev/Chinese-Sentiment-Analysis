@@ -1,0 +1,27 @@
+{
+  "total": 1028,
+  "error_count": 129,
+  "error_rate": 0.1254863813229572,
+  "by_type": {
+    "negation": {
+      "count": 26,
+      "ratio_in_errors": 0.20155038759689922,
+      "ratio_in_all": 0.02529182879377432
+    },
+    "conjunctive": {
+      "count": 24,
+      "ratio_in_errors": 0.18604651162790697,
+      "ratio_in_all": 0.023346303501945526
+    },
+    "implicit": {
+      "count": 59,
+      "ratio_in_errors": 0.4573643410852713,
+      "ratio_in_all": 0.057392996108949414
+    },
+    "other": {
+      "count": 20,
+      "ratio_in_errors": 0.15503875968992248,
+      "ratio_in_all": 0.019455252918287938
+    }
+  }
+}

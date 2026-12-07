@@ -1,0 +1,79 @@
+{
+  "timestamp": "2026-12-07 18:52:45",
+  "dataset": "ChnSentiCorp (processed)",
+  "test_size": 1028,
+  "metrics": {
+    "情感词典": {
+      "accuracy": 0.7130350194552529,
+      "macro_f1": 0.7085873800635176,
+      "macro_precision": 0.7273780123642115,
+      "macro_recall": 0.7132780711217093
+    },
+    "TF-IDF+SVM": {
+      "accuracy": 0.8745136186770428,
+      "macro_f1": 0.8740405484344353,
+      "macro_precision": 0.8805344098423683,
+      "macro_recall": 0.8746361588977838
+    },
+    "TextCNN": {
+      "accuracy": 0.8453307392996109,
+      "macro_f1": 0.8448867340634814,
+      "macro_precision": 0.8490814451928965,
+      "macro_recall": 0.845229849164443
+    },
+    "BERT": {
+      "accuracy": 0.8608949416342413,
+      "macro_f1": 0.8600259183049695,
+      "macro_precision": 0.8696992971186519,
+      "macro_recall": 0.8607449043320274
+    }
+  },
+  "inference_time_ms_per_sample": {
+    "情感词典": 0.5399610281918299,
+    "TF-IDF+SVM": 0.5304502605928058,
+    "TextCNN": 1.6186664076630708,
+    "BERT": 108.174380161419
+  },
+  "error_summary": {
+    "情感词典": {
+      "error_count": 295,
+      "error_rate": 0.28696498054474706,
+      "by_type_counts": {
+        "negation": 56,
+        "conjunctive": 123,
+        "implicit": 60,
+        "other": 56
+      }
+    },
+    "TF-IDF+SVM": {
+      "error_count": 129,
+      "error_rate": 0.1254863813229572,
+      "by_type_counts": {
+        "negation": 26,
+        "conjunctive": 24,
+        "implicit": 59,
+        "other": 20
+      }
+    },
+    "TextCNN": {
+      "error_count": 159,
+      "error_rate": 0.1546692607003891,
+      "by_type_counts": {
+        "negation": 38,
+        "conjunctive": 36,
+        "implicit": 66,
+        "other": 19
+      }
+    },
+    "BERT": {
+      "error_count": 143,
+      "error_rate": 0.13910505836575876,
+      "by_type_counts": {
+        "negation": 26,
+        "conjunctive": 38,
+        "implicit": 66,
+        "other": 13
+      }
+    }
+  }
+}
