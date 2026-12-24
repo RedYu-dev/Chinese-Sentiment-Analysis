@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-07 18:52:45",
+  "timestamp": "2026-12-24 23:33:35",
   "dataset": "ChnSentiCorp (processed)",
   "test_size": 1028,
   "metrics": {
@@ -16,23 +16,23 @@
       "macro_recall": 0.8746361588977838
     },
     "TextCNN": {
-      "accuracy": 0.8453307392996109,
-      "macro_f1": 0.8448867340634814,
-      "macro_precision": 0.8490814451928965,
-      "macro_recall": 0.845229849164443
+      "accuracy": 0.8424124513618677,
+      "macro_f1": 0.8419764145035242,
+      "macro_precision": 0.8464837213932634,
+      "macro_recall": 0.8425178372035806
     },
     "BERT": {
-      "accuracy": 0.8608949416342413,
-      "macro_f1": 0.8600259183049695,
-      "macro_precision": 0.8696992971186519,
-      "macro_recall": 0.8607449043320274
+      "accuracy": 0.8745136186770428,
+      "macro_f1": 0.8735659471256016,
+      "macro_precision": 0.8865347369736349,
+      "macro_recall": 0.8746853649766271
     }
   },
   "inference_time_ms_per_sample": {
-    "情感词典": 0.5399610281918299,
-    "TF-IDF+SVM": 0.5304502605928058,
-    "TextCNN": 1.6186664076630708,
-    "BERT": 108.174380161419
+    "情感词典": 0.5011440251124044,
+    "TF-IDF+SVM": 0.4801949638337013,
+    "TextCNN": 1.4721628292989175,
+    "BERT": 95.55494205497118
   },
   "error_summary": {
     "情感词典": {
@@ -56,23 +56,23 @@
       }
     },
     "TextCNN": {
-      "error_count": 159,
-      "error_rate": 0.1546692607003891,
+      "error_count": 162,
+      "error_rate": 0.1575875486381323,
       "by_type_counts": {
-        "negation": 38,
-        "conjunctive": 36,
-        "implicit": 66,
-        "other": 19
+        "negation": 36,
+        "conjunctive": 42,
+        "implicit": 61,
+        "other": 23
       }
     },
     "BERT": {
-      "error_count": 143,
-      "error_rate": 0.13910505836575876,
+      "error_count": 129,
+      "error_rate": 0.1254863813229572,
       "by_type_counts": {
-        "negation": 26,
-        "conjunctive": 38,
-        "implicit": 66,
-        "other": 13
+        "negation": 27,
+        "conjunctive": 29,
+        "implicit": 59,
+        "other": 14
       }
     }
   }

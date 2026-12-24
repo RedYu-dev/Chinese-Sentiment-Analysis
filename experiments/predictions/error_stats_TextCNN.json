@@ -1,27 +1,27 @@
 {
   "total": 1028,
-  "error_count": 159,
-  "error_rate": 0.1546692607003891,
+  "error_count": 162,
+  "error_rate": 0.1575875486381323,
   "by_type": {
     "negation": {
-      "count": 38,
-      "ratio_in_errors": 0.2389937106918239,
-      "ratio_in_all": 0.03696498054474708
-    },
-    "conjunctive": {
       "count": 36,
-      "ratio_in_errors": 0.22641509433962265,
+      "ratio_in_errors": 0.2222222222222222,
       "ratio_in_all": 0.03501945525291829
     },
+    "conjunctive": {
+      "count": 42,
+      "ratio_in_errors": 0.25925925925925924,
+      "ratio_in_all": 0.04085603112840467
+    },
     "implicit": {
-      "count": 66,
-      "ratio_in_errors": 0.41509433962264153,
-      "ratio_in_all": 0.06420233463035019
+      "count": 61,
+      "ratio_in_errors": 0.3765432098765432,
+      "ratio_in_all": 0.05933852140077821
     },
     "other": {
-      "count": 19,
-      "ratio_in_errors": 0.11949685534591195,
-      "ratio_in_all": 0.01848249027237354
+      "count": 23,
+      "ratio_in_errors": 0.1419753086419753,
+      "ratio_in_all": 0.02237354085603113
     }
   }
 }

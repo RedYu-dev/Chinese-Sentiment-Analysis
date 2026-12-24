@@ -3,7 +3,7 @@
 # ============================================================
 
 # 随机种子（所有模块统一）
-seed: 42
+seed: 4562413
 
 # 数据路径
 data:
@@ -52,7 +52,7 @@ svm:
     max_df: 0.95
   classifier:
     C: 1.0
-    random_state: 42
+    random_state: 4562413
 
 # TextCNN
 textcnn:

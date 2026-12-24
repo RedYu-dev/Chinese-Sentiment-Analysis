@@ -165,7 +165,7 @@ def evaluate_all() -> Dict:
     logger.info("-" * 40)
 
     svm_model_path = os.path.join(project_root, cfg["model"]["save_dir"], "svm", "model.pkl")
-    svm = SVMMulticlass()
+    svm = SVMMulticlass(random_state=cfg["seed"])
     if os.path.exists(svm_model_path):
         logger.info(f"[SVM] 加载已保存模型: {svm_model_path}")
         svm.load(svm_model_path)
