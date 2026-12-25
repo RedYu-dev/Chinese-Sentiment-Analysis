@@ -3,6 +3,7 @@
 **课程**：自然语言理解  
 **任务**：中文评论情感二分类（正面 / 负面）  
 **数据集**：ChnSentiCorp  
+**代码仓库**：https://github.com/RedYu-dev/Chinese-Sentiment-Analysis  
 **日期**：2026-12-07
 
 ---

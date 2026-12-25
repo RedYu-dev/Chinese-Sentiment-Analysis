@@ -1,5 +1,9 @@
 # 中文文本情感分类与多模型对比
 
+> 📦 **项目仓库**：<https://github.com/RedYu-dev/Chinese-Sentiment-Analysis>
+>
+> 模型权重不随仓库发布，首次运行请先按「运行流程」训练一次（缺失时系统会自动降级提示）。
+
 基于 **ChnSentiCorp** 数据集的中文评论情感二分类（正面 / 负面）课程设计。
 实现并对比四种技术路线：**情感词典规则、TF-IDF+SVM、TextCNN、BERT 微调**。
 
