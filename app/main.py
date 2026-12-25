@@ -120,6 +120,17 @@ def predict_textcnn(texts, vocab, tcfg, model):
     return logits.argmax(dim=-1).tolist()
 
 
+def predict_textcnn_proba(texts, vocab, tcfg, model):
+    """返回 [P(负面), P(正面)] 列表，用于展示打分过程"""
+    import torch
+    from src.data.dataset import TextDataset
+
+    ds = TextDataset(texts, [0] * len(texts), vocab, max_length=tcfg["max_length"])
+    with torch.no_grad():
+        logits = model(ds.input_ids)
+    return torch.softmax(logits, dim=-1).tolist()
+
+
 def predict_bert(texts, tokenizer, model, max_len):
     import torch
 
@@ -128,6 +139,17 @@ def predict_bert(texts, tokenizer, model, max_len):
     with torch.no_grad():
         logits = model(**enc).logits
     return logits.argmax(dim=-1).tolist()
+
+
+def predict_bert_proba(texts, tokenizer, model, max_len):
+    """返回 [P(负面), P(正面)] 列表，用于展示打分过程"""
+    import torch
+
+    enc = tokenizer(texts, max_length=max_len, truncation=True,
+                    padding=True, return_tensors="pt")
+    with torch.no_grad():
+        logits = model(**enc).logits
+    return torch.softmax(logits, dim=-1).tolist()
 
 
 # ================================================================
@@ -196,13 +218,29 @@ def show_dataset():
     st.pyplot(fig)
 
     st.subheader("文本长度分布")
-    fig, ax = plt.subplots(figsize=(6, 3))
     df["text_len"] = df["text"].str.len()
-    ax.hist(df["text_len"], bins=50, color="#339af0", edgecolor="white")
+    # 数据中存在极少数超长文本（最长数万字），直接把全量范围画进直方图会把主体压缩成一根柱子，
+    # 因此按 P99.5 截断显示范围，并单独说明被截断的超长样本数量
+    upper = max(int(df["text_len"].quantile(0.995)), 20)
+    clipped = df.loc[df["text_len"] <= upper, "text_len"]
+    n_outlier = len(df) - len(clipped)
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("平均长度", f"{df['text_len'].mean():.1f} 字")
+    col2.metric("长度中位数", f"{df['text_len'].median():.0f} 字")
+    col3.metric("最长文本", f"{df['text_len'].max()} 字")
+
+    fig, ax = plt.subplots(figsize=(7, 3.2))
+    ax.hist(clipped, bins=60, color="#339af0", edgecolor="white")
     ax.set_xlabel("字符数")
     ax.set_ylabel("样本数")
-    ax.set_title(f"{split} 文本长度分布")
+    ax.set_title(f"{split} 文本长度分布（显示范围 ≤ {upper} 字）")
     st.pyplot(fig)
+    if n_outlier:
+        st.caption(
+            f"注：另有 {n_outlier} 条超长文本（> {upper} 字）未画入区间，"
+            f"占 {n_outlier / len(df) * 100:.2f}%。"
+        )
 
     st.subheader("样本预览")
     st.dataframe(df.head(10), width="stretch")
@@ -216,7 +254,7 @@ def show_prediction():
 
     models = load_models()
 
-    # 示例文本
+    # 示例文本（点击后自动填入并直接预测）
     examples = [
         "这款手机性价比很高，拍照也清晰",
         "电池续航太差了，一天充三次电都不够用",
@@ -225,15 +263,39 @@ def show_prediction():
         "这个价格对得起这个性能",
     ]
 
+    if "pred_text" not in st.session_state:
+        st.session_state["pred_text"] = examples[0]
+    if "auto_predict" not in st.session_state:
+        st.session_state["auto_predict"] = False
+
+    def _use_example(ex):
+        # 回调在本次 rerun 开始前执行，输入框会用新值渲染，无需点第二次
+        st.session_state["pred_text"] = ex
+        st.session_state["auto_predict"] = True
+
+    st.caption("快速示例（点击自动填入并预测）")
+    for row_start in (0, 3):
+        cols = st.columns(3)
+        for j, ex in enumerate(examples[row_start:row_start + 3]):
+            cols[j].button(
+                ex[:12] + "…",
+                key=f"example_{row_start + j}",
+                help=ex,
+                on_click=_use_example,
+                args=(ex,),
+                use_container_width=True,
+            )
+
     text = st.text_area(
         "请输入中文评论：",
-        value=examples[0],
+        key="pred_text",
         height=100,
         placeholder="例如：这款手机性价比很高，拍照也清晰",
     )
 
     col1, col2 = st.columns([1, 3])
-    if col1.button("🚀 开始预测", type="primary"):
+    auto = st.session_state.pop("auto_predict", False)
+    if col1.button("🚀 开始预测", type="primary") or auto:
         if not text.strip():
             st.warning("请输入文本")
         else:
@@ -242,11 +304,15 @@ def show_prediction():
 
             # SVM
             label_svm = models["svm"].predict([text])[0]
+            proba_svm = models["svm"].predict_proba([text])[0]
+            svm_explain = models["svm"].explain(text)
 
-            # TextCNN / BERT
+            # TextCNN / BERT（同时取概率用于展示打分过程）
             vocab, tcfg, textcnn, tokenizer, bert, cfg = load_deep_models()
-            label_tc = predict_textcnn([text], vocab, tcfg, textcnn)[0]
-            label_bert = predict_bert([text], tokenizer, bert, cfg["bert"]["max_length"])[0]
+            proba_tc = predict_textcnn_proba([text], vocab, tcfg, textcnn)[0]
+            proba_bert = predict_bert_proba([text], tokenizer, bert, cfg["bert"]["max_length"])[0]
+            label_tc = int(max(range(2), key=lambda i: proba_tc[i]))
+            label_bert = int(max(range(2), key=lambda i: proba_bert[i]))
 
             def fmt(label):
                 return "🟢 正面" if label == 1 else "🔴 负面"
@@ -272,22 +338,64 @@ def show_prediction():
             else:
                 st.warning(f"模型判断不一致：{n_pos} 票正面 / {len(votes) - n_pos} 票负面")
 
-            # 详细分析（情感词典）
-            with st.expander("情感词典打分过程"):
+            # ---------------- 四种模型的打分过程 ----------------
+            with st.expander("📖 情感词典打分过程"):
                 analysis = models["lexicon"].analyze_text(text)
-                st.write(f"最终分数: {analysis['score']:+.3f}")
-                st.write("关键 token 贡献：")
+                st.write(f"最终分数：**{analysis['score']:+.3f}**（超过阈值判为正面）")
+                rows = []
                 for d in analysis["details"]:
                     if d["contribution"] != 0 or d["is_negation"] or d["is_degree"]:
-                        st.write(f"  `{d['token']}` → 贡献 {d['contribution']:+.2f} "
-                                 f"{'（正面词）' if d['is_pos'] else '（负面词）' if d['is_neg'] else ''} "
-                                 f"{'✗否定' if d['is_negation'] else ''} "
-                                 f"{'倍数' if d['is_degree'] else ''}")
+                        rows.append({
+                            "token": d["token"],
+                            "贡献": round(d["contribution"], 3),
+                            "正面词": "是" if d["is_pos"] else "",
+                            "负面词": "是" if d["is_neg"] else "",
+                            "否定": "是" if d["is_negation"] else "",
+                            "程度副词": "是" if d["is_degree"] else "",
+                        })
+                if rows:
+                    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+                else:
+                    st.caption("文本中未命中任何情感词，分数为 0")
 
-    st.subheader("快速示例")
-    for ex in examples:
-        if st.button(ex[:30] + "..."):
-            st.session_state["pred_text"] = ex
+            with st.expander("📈 TF-IDF + SVM 打分过程"):
+                st.write(f"决策函数值：**{svm_explain['decision']:+.4f}**（> 0 判为正面）")
+                st.write(f"Sigmoid 置信度：正面 {proba_svm[1]:.2%} ／ 负面 {proba_svm[0]:.2%}")
+                col_p, col_n = st.columns(2)
+                with col_p:
+                    st.caption("→ 正面贡献 Top 特征")
+                    if svm_explain["positive"]:
+                        st.dataframe(
+                            pd.DataFrame(svm_explain["positive"], columns=["特征", "贡献"]),
+                            width="stretch", hide_index=True,
+                        )
+                    else:
+                        st.caption("无")
+                with col_n:
+                    st.caption("→ 负面贡献 Top 特征")
+                    if svm_explain["negative"]:
+                        st.dataframe(
+                            pd.DataFrame(svm_explain["negative"], columns=["特征", "贡献"]),
+                            width="stretch", hide_index=True,
+                        )
+                    else:
+                        st.caption("无")
+
+            with st.expander("🧠 TextCNN 打分过程"):
+                st.progress(
+                    float(proba_tc[1]),
+                    text=f"正面 {proba_tc[1]:.2%}　负面 {proba_tc[0]:.2%}",
+                )
+                st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
+
+            with st.expander("🤖 BERT 打分过程"):
+                st.progress(
+                    float(proba_bert[1]),
+                    text=f"正面 {proba_bert[1]:.2%}　负面 {proba_bert[0]:.2%}",
+                )
+                st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
+
+    st.caption("提示：修改上方文本后点击「开始预测」即可重新判定。")
 
 
 # ================================================================

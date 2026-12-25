@@ -151,6 +151,28 @@ class SVMMulticlass:
         proba = 1.0 / (1.0 + np.exp(-decision))
         return np.column_stack([1 - proba, proba])
 
+    def explain(self, text: str, top_k: int = 8) -> dict:
+        """
+        解释单条文本的决策依据：
+        返回决策函数值，以及对该样本贡献最大的正面/负面 TF-IDF 特征（特征值 × 权重）
+        """
+        assert self.pipeline is not None, "模型未训练，请先调用 fit()"
+        tfidf = self.pipeline.named_steps["tfidf"]
+        clf = self.pipeline.named_steps["clf"]
+
+        x = tfidf.transform([text])
+        coef = clf.coef_[0] if clf.coef_.ndim == 2 else clf.coef_
+        contrib = x.toarray()[0] * coef
+        names = tfidf.get_feature_names_out()
+
+        nz_idx = np.nonzero(contrib)[0]
+        ordered = nz_idx[np.argsort(contrib[nz_idx])]
+        negative = [(str(names[i]), float(contrib[i])) for i in ordered[:top_k] if contrib[i] < 0]
+        positive = [(str(names[i]), float(contrib[i])) for i in ordered[::-1][:top_k] if contrib[i] > 0]
+
+        decision = float(self.pipeline.decision_function([text])[0])
+        return {"decision": decision, "positive": positive, "negative": negative}
+
     # ----------------------------------------------------------
     # 模型保存/加载
     # ----------------------------------------------------------

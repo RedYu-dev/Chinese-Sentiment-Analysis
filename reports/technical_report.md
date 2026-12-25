@@ -160,6 +160,8 @@ TF-IDF 将文本映射为 20000 维稀疏向量，同时保留 unigram 与 bigra
 
 \* BERT 延迟为 CPU 推理结果；GPU 批量推理会显著更快。
 
+![图 5-1 四种方法的 Accuracy 与 Macro-F1 对比](../experiments/figures/accuracy_macro_f1_comparison.png)
+
 ### 5.2 结果分析
 
 1. **SVM 与 BERT 并列最优**：LinearSVC 的 Accuracy 为 87.45%、Macro-F1 为 87.40%，推理延迟仅 0.48 ms/条；BERT 的 Accuracy 与之完全相同（87.45%），Macro-F1 为 87.36%，相差仅 0.05 个百分点。这说明在小规模中文情感分类任务中，20000 维 n-gram 特征已能覆盖大部分判别信息。
@@ -170,13 +172,19 @@ TF-IDF 将文本映射为 20000 维稀疏向量，同时保留 unigram 与 bigra
 
 ### 5.3 训练过程
 
-- TextCNN：训练曲线见 `experiments/figures/textcnn_training_curves.png`，最佳模型出现在第 5 轮（dev Macro-F1 84.66%），验证集 F1 在小幅波动中趋于平稳，早停生效。
-- BERT：训练曲线见 `experiments/figures/bert_training_curves.png`，训练损失由 0.334 降至 0.174、训练准确率升至 90.65%，验证 F1 依次为 87.28%、87.23%、87.80%，最优模型为第 3 轮；验证损失在 0.25–0.27 的窄区间内波动，未出现明显回升，但指标提升幅度有限，反映出 7.4k 样本对 102M 参数模型的约束。
+TextCNN 训练曲线如图 5-2 所示：最佳模型出现在第 5 轮（dev Macro-F1 84.66%），验证集 F1 在小幅波动中趋于平稳，早停生效。
 
-### 5.4 对比图表
+![图 5-2 TextCNN 训练曲线](../experiments/figures/textcnn_training_curves.png)
 
-- Accuracy / Macro-F1 对比：`experiments/figures/accuracy_macro_f1_comparison.png`
-- 四模型混淆矩阵：`experiments/figures/confusion_matrix_*.png` 及并排对比图
+BERT 训练曲线如图 5-3 所示：训练损失由 0.334 降至 0.174、训练准确率升至 90.65%，验证 F1 依次为 87.28%、87.23%、87.80%，最优模型为第 3 轮；验证损失在 0.25–0.27 的窄区间内波动，未出现明显回升，但指标提升幅度有限，反映出 7.4k 样本对 102M 参数模型的约束。
+
+![图 5-3 BERT 训练曲线](../experiments/figures/bert_training_curves.png)
+
+### 5.4 混淆矩阵
+
+四种方法在同一测试集上的混淆矩阵并排对比如图 5-4 所示。
+
+![图 5-4 四模型混淆矩阵对比](../experiments/figures/confusion_matrix_comparison.png)
 
 ---
 

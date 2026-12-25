@@ -39,6 +39,9 @@ experiments/logs/*.log
 experiments_seed42_backup/
 models_seed42_backup/
 
+# ===== 报告导出中间产物（PDF 作为交付物提交）=====
+reports/technical_report.html
+
 # ===== HuggingFace 缓存 =====
 ~/.cache/huggingface/
 .cache/
