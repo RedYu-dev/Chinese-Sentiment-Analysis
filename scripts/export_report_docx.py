@@ -23,7 +23,35 @@ MONO_FONT = "Consolas"
 BODY_SIZE = Pt(10.5)
 ACCENT = RGBColor(0x1A, 0x3D, 0x5C)
 
-INLINE_RE = re.compile(r"(\*\*.+?\*\*|`[^`]+`)")
+INLINE_RE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|https?://[^\s]+)")
+
+
+def add_hyperlink(paragraph, url, text):
+    """在段落中插入真正的可点击超链接"""
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    r_id = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+
+    run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "0563C1")
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    rFonts = OxmlElement("w:rFonts")
+    rFonts.set(qn("w:eastAsia"), CN_FONT)
+    rPr.append(rFonts)
+    rPr.append(color)
+    rPr.append(underline)
+    run.append(rPr)
+
+    t = OxmlElement("w:t")
+    t.text = text
+    run.append(t)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
 
 
 def set_cn_font(run, name=CN_FONT, size=None, bold=None, color=None):
@@ -38,7 +66,7 @@ def set_cn_font(run, name=CN_FONT, size=None, bold=None, color=None):
 
 
 def add_inline(paragraph, text, size=BODY_SIZE):
-    """解析 **加粗** 与 `行内代码`"""
+    """解析 **加粗**、`行内代码` 与 URL（URL 生成可点击超链接）"""
     for part in INLINE_RE.split(text):
         if not part:
             continue
@@ -48,6 +76,12 @@ def add_inline(paragraph, text, size=BODY_SIZE):
         elif part.startswith("`") and part.endswith("`"):
             run = paragraph.add_run(part[1:-1])
             set_cn_font(run, name=MONO_FONT, size=Pt(9.5), color=RGBColor(0xB5, 0x31, 0x4A))
+        elif part.startswith(("http://", "https://")):
+            url = part.rstrip("，。；：、）)")
+            add_hyperlink(paragraph, url, url)
+            if url != part:
+                run = paragraph.add_run(part[len(url):])
+                set_cn_font(run, size=size)
         else:
             run = paragraph.add_run(part)
             set_cn_font(run, size=size)
