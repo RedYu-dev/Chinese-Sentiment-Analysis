@@ -50,3 +50,6 @@ reports/technical_report.html
 *.key
 *.secret
 .env
+
+# ===== 内部规划文档（本地保留，不属于课程交付物）=====
+PROJECT_PLAN.md
