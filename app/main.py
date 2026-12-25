@@ -73,23 +73,19 @@ def load_data():
 
 
 @st.cache_resource
-def load_deep_models():
-    """加载 TextCNN 与 BERT（CPU 推理，带缓存）"""
+def load_textcnn_model():
+    """加载 TextCNN 最佳模型（CPU 推理，带缓存）"""
     import torch
     from src.models.textcnn import TextCNN
-    from transformers import AutoTokenizer, AutoModelForSequenceClassification
     from src.data.dataset import PAD_TOKEN
 
-    cfg = load_config()
     root = get_project_root()
-
-    # TextCNN
     ckpt = torch.load(
         os.path.join(root, "models", "textcnn", "best_model.pt"),
         map_location="cpu", weights_only=False,
     )
     tcfg = ckpt["config"]
-    textcnn = TextCNN(
+    model = TextCNN(
         vocab_size=len(ckpt["vocab"]),
         num_classes=2,
         embedding_dim=tcfg["embedding_dim"],
@@ -98,16 +94,32 @@ def load_deep_models():
         dropout=tcfg["dropout"],
         padding_idx=ckpt["vocab"][PAD_TOKEN],
     )
-    textcnn.load_state_dict(ckpt["model_state_dict"])
-    textcnn.eval()
+    model.load_state_dict(ckpt["model_state_dict"])
+    model.eval()
+    return ckpt["vocab"], tcfg, model
 
-    # BERT（从本地微调目录加载，不联网）
-    bert_dir = os.path.join(root, "models", "bert")
+
+@st.cache_resource
+def load_bert_model():
+    """加载本地微调的 BERT（不联网，带缓存）"""
+    from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+    bert_dir = os.path.join(get_project_root(), "models", "bert")
     tokenizer = AutoTokenizer.from_pretrained(bert_dir)
-    bert = AutoModelForSequenceClassification.from_pretrained(bert_dir)
-    bert.eval()
+    model = AutoModelForSequenceClassification.from_pretrained(bert_dir)
+    model.eval()
+    return tokenizer, model
 
-    return ckpt["vocab"], tcfg, textcnn, tokenizer, bert, cfg
+
+def check_missing_models():
+    """检查模型文件是否已生成（模型不入库，需本地训练），返回缺失清单"""
+    root = get_project_root()
+    missing = []
+    if not os.path.exists(os.path.join(root, "models", "textcnn", "best_model.pt")):
+        missing.append(("TextCNN", "python -m src.training.train_textcnn"))
+    if not os.path.isdir(os.path.join(root, "models", "bert")):
+        missing.append(("BERT", "python -m src.training.train_bert"))
+    return missing
 
 
 def predict_textcnn(texts, vocab, tcfg, model):
@@ -254,6 +266,13 @@ def show_prediction():
 
     models = load_models()
 
+    missing = check_missing_models()
+    if missing:
+        st.warning("检测到以下模型文件尚未生成，系统会降级为只展示已就绪模型的预测：")
+        for name, cmd in missing:
+            st.markdown(f"- **{name}**：请先运行 `{cmd}`")
+        st.caption("模型文件不随仓库发布，完整流程见 README「快速开始」一节。")
+
     # 示例文本（点击后自动填入并直接预测）
     examples = [
         "这款手机性价比很高，拍照也清晰",
@@ -307,17 +326,27 @@ def show_prediction():
             proba_svm = models["svm"].predict_proba([text])[0]
             svm_explain = models["svm"].explain(text)
 
-            # TextCNN / BERT（同时取概率用于展示打分过程）
-            vocab, tcfg, textcnn, tokenizer, bert, cfg = load_deep_models()
-            proba_tc = predict_textcnn_proba([text], vocab, tcfg, textcnn)[0]
-            proba_bert = predict_bert_proba([text], tokenizer, bert, cfg["bert"]["max_length"])[0]
-            label_tc = int(max(range(2), key=lambda i: proba_tc[i]))
-            label_bert = int(max(range(2), key=lambda i: proba_bert[i]))
+            # TextCNN / BERT（各自独立判断是否已训练）
+            tc_ready = all(name != "TextCNN" for name, _ in missing)
+            bert_ready = all(name != "BERT" for name, _ in missing)
+            proba_tc = proba_bert = None
+            label_tc = label_bert = None
+            if tc_ready:
+                vocab, tcfg, textcnn = load_textcnn_model()
+                proba_tc = predict_textcnn_proba([text], vocab, tcfg, textcnn)[0]
+                label_tc = int(max(range(2), key=lambda i: proba_tc[i]))
+            if bert_ready:
+                tokenizer, bert = load_bert_model()
+                cfg = load_config()
+                proba_bert = predict_bert_proba([text], tokenizer, bert, cfg["bert"]["max_length"])[0]
+                label_bert = int(max(range(2), key=lambda i: proba_bert[i]))
 
             def fmt(label):
+                if label is None:
+                    return "⚪ 未训练"
                 return "🟢 正面" if label == 1 else "🔴 负面"
 
-            # 四模型结果
+            # 各模型结果
             cols = st.columns(4)
             with cols[0]:
                 st.metric("情感词典", fmt(label_lex), f"score={score_lex:+.2f}")
@@ -328,13 +357,13 @@ def show_prediction():
             with cols[3]:
                 st.metric("BERT", fmt(label_bert))
 
-            # 四模型一致性提示
-            votes = [label_lex, label_svm, label_tc, label_bert]
+            # 可用模型的一致性提示
+            votes = [v for v in (label_lex, label_svm, label_tc, label_bert) if v is not None]
             n_pos = sum(1 for v in votes if v == 1)
             if n_pos == len(votes):
-                st.success("四种模型一致判定为正面")
+                st.success(f"{len(votes)} 个可用模型一致判定为正面")
             elif n_pos == 0:
-                st.success("四种模型一致判定为负面")
+                st.success(f"{len(votes)} 个可用模型一致判定为负面")
             else:
                 st.warning(f"模型判断不一致：{n_pos} 票正面 / {len(votes) - n_pos} 票负面")
 
@@ -382,18 +411,24 @@ def show_prediction():
                         st.caption("无")
 
             with st.expander("🧠 TextCNN 打分过程"):
-                st.progress(
-                    float(proba_tc[1]),
-                    text=f"正面 {proba_tc[1]:.2%}　负面 {proba_tc[0]:.2%}",
-                )
-                st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
+                if proba_tc is None:
+                    st.info("TextCNN 模型未训练，运行 `python -m src.training.train_textcnn` 后可使用。")
+                else:
+                    st.progress(
+                        float(proba_tc[1]),
+                        text=f"正面 {proba_tc[1]:.2%}　负面 {proba_tc[0]:.2%}",
+                    )
+                    st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
 
             with st.expander("🤖 BERT 打分过程"):
-                st.progress(
-                    float(proba_bert[1]),
-                    text=f"正面 {proba_bert[1]:.2%}　负面 {proba_bert[0]:.2%}",
-                )
-                st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
+                if proba_bert is None:
+                    st.info("BERT 模型未训练，运行 `python -m src.training.train_bert` 后可使用。")
+                else:
+                    st.progress(
+                        float(proba_bert[1]),
+                        text=f"正面 {proba_bert[1]:.2%}　负面 {proba_bert[0]:.2%}",
+                    )
+                    st.caption("Softmax 层输出的正/负面概率，概率更高的一类为最终判定。")
 
     st.caption("提示：修改上方文本后点击「开始预测」即可重新判定。")
 

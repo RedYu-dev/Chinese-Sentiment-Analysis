@@ -86,6 +86,18 @@ $env:HF_HOME = "D:\hf-cache"      # 避免占用 C 盘
 
 ---
 
+## ⚠️ 首次运行须知：模型需在本地训练
+
+模型文件（约 410 MB）不随仓库发布。克隆后需按下方流程训练一次；训练前原型系统仍可启动：
+
+- **情感词典**：无需模型，直接可用
+- **TF-IDF+SVM**：缺少权重时会用训练集自动重训（约数秒），也可由评测脚本生成
+- **TextCNN / BERT**：显示「⚪ 未训练」并提示对应训练命令，不会报错崩溃
+
+只做结果核对时，仓库已包含全部预测结果、指标 CSV 与图表，可直接查看 `experiments/`。
+
+---
+
 ## 运行流程
 
 ```powershell
@@ -95,10 +107,10 @@ venv\Scripts\python.exe scripts\check_env.py
 # 1. 数据准备（下载 + 清洗 + 划分）
 venv\Scripts\python.exe -m src.data.preprocess
 
-# 2. TextCNN 训练（CPU 约 60 分钟，GPU 约 6 分钟）
+# 2. TextCNN 训练（CPU 约 60 分钟，GPU 约 3–6 分钟）
 venv\Scripts\python.exe -m src.training.train_textcnn
 
-# 3. BERT 微调（GPU 约 10 分钟）
+# 3. BERT 微调（GPU 约 10 分钟；4GB 显存可运行）
 venv\Scripts\python.exe -m src.training.train_bert
 
 # 4. 统一评测（词典 + SVM + 读取 TextCNN/BERT 预测）

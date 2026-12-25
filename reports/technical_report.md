@@ -278,7 +278,7 @@ BERT 训练曲线如图 5-3 所示：训练损失由 0.334 降至 0.174、训练
 4. BERT 微调：`python -m src.training.train_bert`（需 GPU；CPU 环境建议改用 `distilbert-base-chinese`）
 5. 统一评测：`python -m src.evaluation.evaluate`
 6. 启动原型：`python -m streamlit run app/main.py`
-7. 全部实验固定随机种子 4562413；结果文件位于 `experiments/`，模型文件不入库，可按上述流程重新生成。种子 42 下的对照结果备份于 `experiments_seed42_backup/`。
+7. 全部实验固定随机种子 4562413；结果文件位于 `experiments/`。模型权重（约 410 MB）不随代码仓库发布，需按 README 流程训练生成；原型系统在模型缺失时自动降级为仅展示已就绪模型，并给出对应训练命令。种子 42 下的对照结果备份于 `experiments_seed42_backup/`。
 
 ---
 
