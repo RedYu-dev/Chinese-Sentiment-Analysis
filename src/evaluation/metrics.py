@@ -63,30 +63,36 @@ def compute_metrics(
     return result
 
 
-def compute_inference_time(model_fn, texts: List[str], warmup: int = 10) -> float:
+def compute_inference_time(model_fn, texts: List[str], warmup: int = 10, repeats: int = 3) -> float:
     """
     测量模型推理延迟（每条样本的平均毫秒数）
+
+    为降低系统负载抖动的影响，完整推理重复 repeats 次后取中位数。
 
     Args:
         model_fn: 模型预测函数，接收 List[str] 返回预测
         texts: 测试文本列表
         warmup: 预热次数
+        repeats: 重复测量次数（取中位数）
 
     Returns:
         每条样本平均推理时间（ms）
     """
+    import statistics
     import time
 
     # 预热
     for _ in range(warmup):
         model_fn(texts[:1])
 
-    # 正式计时
-    start = time.time()
-    model_fn(texts)
-    total_ms = (time.time() - start) * 1000
+    # 正式计时：重复多次取中位数
+    samples = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        model_fn(texts)
+        samples.append((time.perf_counter() - start) * 1000 / len(texts))
 
-    return total_ms / len(texts)
+    return float(statistics.median(samples))
 
 
 # ================================================================
