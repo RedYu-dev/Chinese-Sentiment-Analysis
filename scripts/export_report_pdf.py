@@ -75,10 +75,23 @@ def find_edge() -> str:
 
 
 def main() -> None:
-    if not os.path.exists(MD_PATH):
-        sys.exit(f"未找到报告文件: {MD_PATH}")
+    # 可选参数: 第一个为 md 文件名（reports 下），第二个为输出 PDF 文件名
+    md_path, html_path, pdf_path = MD_PATH, HTML_PATH, PDF_PATH
+    if len(sys.argv) > 1:
+        arg = sys.argv[1]
+        md_path = arg if os.path.isabs(arg) else os.path.join(ROOT, "reports", arg)
+        stem = os.path.splitext(os.path.basename(md_path))[0]
+        html_path = os.path.join(os.path.dirname(md_path), stem + ".html")
+        pdf_path = (
+            os.path.join(ROOT, "reports", sys.argv[2])
+            if len(sys.argv) > 2
+            else md_path[:-3] + ".pdf"
+        )
 
-    with open(MD_PATH, encoding="utf-8") as f:
+    if not os.path.exists(md_path):
+        sys.exit(f"未找到报告文件: {md_path}")
+
+    with open(md_path, encoding="utf-8") as f:
         md_text = f.read()
 
     body = markdown.markdown(
@@ -90,27 +103,27 @@ def main() -> None:
         "<title>中文文本情感分类技术报告</title>"
         f"<style>{CSS}</style></head><body>{body}</body></html>"
     )
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
+    with open(html_path, "w", encoding="utf-8") as f:
         f.write(html)
-    print(f"[1/2] HTML 已生成: {HTML_PATH}")
+    print(f"[1/2] HTML 已生成: {html_path}")
 
     edge = find_edge()
     if not edge:
         sys.exit("未找到 Microsoft Edge，请手动用浏览器打印")
 
-    uri = "file:///" + HTML_PATH.replace("\\", "/")
+    uri = "file:///" + html_path.replace("\\", "/")
     cmd = [
         edge,
         "--headless=new",
         "--disable-gpu",
         "--no-pdf-header-footer",
-        f"--print-to-pdf={PDF_PATH}",
+        f"--print-to-pdf={pdf_path}",
         uri,
     ]
     subprocess.run(cmd, check=True, timeout=180)
 
-    size_kb = os.path.getsize(PDF_PATH) / 1024
-    print(f"[2/2] PDF 已导出: {PDF_PATH} ({size_kb:.0f} KB)")
+    size_kb = os.path.getsize(pdf_path) / 1024
+    print(f"[2/2] PDF 已导出: {pdf_path} ({size_kb:.0f} KB)")
 
 
 if __name__ == "__main__":

@@ -144,8 +144,8 @@ def add_code_block(doc, lines):
             run.add_break()
 
 
-def add_image(doc, alt, path):
-    abs_path = os.path.normpath(os.path.join(os.path.dirname(MD_PATH), path))
+def add_image(doc, alt, path, base_dir):
+    abs_path = os.path.normpath(os.path.join(base_dir, path))
     if not os.path.exists(abs_path):
         print(f"  [跳过] 图片不存在: {abs_path}")
         return
@@ -174,8 +174,9 @@ def add_page_number(section):
     run._r.append(end)
 
 
-def build():
-    with open(MD_PATH, encoding="utf-8") as f:
+def build(md_path=MD_PATH, docx_path=DOCX_PATH):
+    base_dir = os.path.dirname(md_path)
+    with open(md_path, encoding="utf-8") as f:
         lines = f.read().splitlines()
 
     doc = Document()
@@ -251,7 +252,7 @@ def build():
         # 图片
         m = re.match(r"^!\[(.*?)\]\((.*?)\)$", stripped)
         if m:
-            add_image(doc, m.group(1), m.group(2))
+            add_image(doc, m.group(1), m.group(2), base_dir)
             continue
 
         # 引用
@@ -285,12 +286,26 @@ def build():
     if in_code and code_lines:
         add_code_block(doc, code_lines)
 
-    doc.save(DOCX_PATH)
-    size_kb = os.path.getsize(DOCX_PATH) / 1024
-    print(f"Word 已导出: {DOCX_PATH} ({size_kb:.0f} KB)")
+    doc.save(docx_path)
+    size_kb = os.path.getsize(docx_path) / 1024
+    print(f"Word 已导出: {docx_path} ({size_kb:.0f} KB)")
+
+
+def main() -> None:
+    # 可选参数: 第一个为 md 文件名（reports 下），第二个为输出 docx 文件名
+    md_path, docx_path = MD_PATH, DOCX_PATH
+    if len(sys.argv) > 1:
+        arg = sys.argv[1]
+        md_path = arg if os.path.isabs(arg) else os.path.join(ROOT, "reports", arg)
+        if len(sys.argv) > 2:
+            docx_path = os.path.join(ROOT, "reports", sys.argv[2])
+        else:
+            docx_path = os.path.join(ROOT, "reports", os.path.splitext(os.path.basename(md_path))[0] + ".docx")
+
+    if not os.path.exists(md_path):
+        sys.exit(f"未找到报告文件: {md_path}")
+    build(md_path, docx_path)
 
 
 if __name__ == "__main__":
-    if not os.path.exists(MD_PATH):
-        sys.exit(f"未找到报告文件: {MD_PATH}")
-    build()
+    main()

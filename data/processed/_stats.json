@@ -1,20 +1,20 @@
 {
   "train": {
-    "total": 7464,
-    "positive": 3869,
-    "negative": 3595,
-    "avg_text_len": 101.05024115755627
+    "total": 6340,
+    "positive": 3346,
+    "negative": 2994,
+    "avg_text_len": 115.85709779179811
   },
   "dev": {
-    "total": 1022,
-    "positive": 514,
-    "negative": 508,
-    "avg_text_len": 95.71917808219177
+    "total": 793,
+    "positive": 419,
+    "negative": 374,
+    "avg_text_len": 107.36443883984867
   },
   "test": {
-    "total": 1028,
-    "positive": 515,
-    "negative": 513,
-    "avg_text_len": 99.784046692607
+    "total": 793,
+    "positive": 418,
+    "negative": 375,
+    "avg_text_len": 110.89911727616645
   }
 }

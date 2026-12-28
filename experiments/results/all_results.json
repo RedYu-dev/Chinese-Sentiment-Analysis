@@ -1,78 +1,78 @@
 {
-  "timestamp": "2026-12-25 12:26:26",
+  "timestamp": "2026-12-27 19:24:15",
   "dataset": "ChnSentiCorp (processed)",
-  "test_size": 1028,
+  "test_size": 793,
   "metrics": {
     "情感词典": {
-      "accuracy": 0.7130350194552529,
-      "macro_f1": 0.7085873800635176,
-      "macro_precision": 0.7273780123642115,
-      "macro_recall": 0.7132780711217093
+      "accuracy": 0.7704918032786885,
+      "macro_f1": 0.7699910754127621,
+      "macro_precision": 0.7806001690617075,
+      "macro_recall": 0.7753014354066985
     },
     "TF-IDF+SVM": {
-      "accuracy": 0.8745136186770428,
-      "macro_f1": 0.8740405484344353,
-      "macro_precision": 0.8805344098423683,
-      "macro_recall": 0.8746361588977838
+      "accuracy": 0.8978562421185372,
+      "macro_f1": 0.8977098458632786,
+      "macro_precision": 0.8974576810487463,
+      "macro_recall": 0.8984465709728868
     },
     "TextCNN": {
-      "accuracy": 0.8424124513618677,
-      "macro_f1": 0.8419764145035242,
-      "macro_precision": 0.8464837213932634,
-      "macro_recall": 0.8425178372035806
+      "accuracy": 0.8738965952080706,
+      "macro_f1": 0.8735585999285678,
+      "macro_precision": 0.8734665119363395,
+      "macro_recall": 0.8736618819776714
     },
     "BERT": {
-      "accuracy": 0.8745136186770428,
-      "macro_f1": 0.8735659471256016,
-      "macro_precision": 0.8865347369736349,
-      "macro_recall": 0.8746853649766271
+      "accuracy": 0.9281210592686002,
+      "macro_f1": 0.927918862674119,
+      "macro_precision": 0.9278630287259554,
+      "macro_recall": 0.9279776714513557
     }
   },
   "inference_time_ms_per_sample": {
-    "情感词典": 0.5181547665358942,
-    "TF-IDF+SVM": 0.4791730544755778,
-    "TextCNN": 1.5460164396892708,
-    "BERT": 102.02877392996001
+    "情感词典": 0.5446718789351996,
+    "TF-IDF+SVM": 0.5254553593916838,
+    "TextCNN": 1.5975495586391217,
+    "BERT": 108.74571563682203
   },
   "error_summary": {
     "情感词典": {
-      "error_count": 295,
-      "error_rate": 0.28696498054474706,
+      "error_count": 182,
+      "error_rate": 0.22950819672131148,
       "by_type_counts": {
-        "negation": 56,
-        "conjunctive": 123,
-        "implicit": 60,
-        "other": 56
+        "negation": 47,
+        "conjunctive": 89,
+        "implicit": 3,
+        "other": 43
       }
     },
     "TF-IDF+SVM": {
-      "error_count": 129,
-      "error_rate": 0.1254863813229572,
+      "error_count": 81,
+      "error_rate": 0.1021437578814628,
       "by_type_counts": {
-        "negation": 26,
-        "conjunctive": 24,
-        "implicit": 59,
-        "other": 20
+        "negation": 28,
+        "conjunctive": 32,
+        "implicit": 3,
+        "other": 18
       }
     },
     "TextCNN": {
-      "error_count": 162,
-      "error_rate": 0.1575875486381323,
+      "error_count": 100,
+      "error_rate": 0.12610340479192939,
       "by_type_counts": {
-        "negation": 36,
-        "conjunctive": 42,
-        "implicit": 61,
-        "other": 23
+        "negation": 30,
+        "conjunctive": 45,
+        "implicit": 6,
+        "other": 19
       }
     },
     "BERT": {
-      "error_count": 129,
-      "error_rate": 0.1254863813229572,
+      "error_count": 57,
+      "error_rate": 0.07187894073139975,
       "by_type_counts": {
-        "negation": 27,
-        "conjunctive": 29,
-        "implicit": 59,
-        "other": 14
+        "negation": 23,
+        "conjunctive": 21,
+        "implicit": 3,
+        "other": 10
       }
     }
   }

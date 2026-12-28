@@ -41,6 +41,14 @@ models_seed42_backup/
 
 # ===== 报告导出中间产物（PDF 作为交付物提交）=====
 reports/technical_report.html
+reports/technical_report_v2.html
+
+# ===== 清洗前实验备份（本地对照，不入库）=====
+experiments/predictions_before_noise_filter/
+experiments/results/*_before_noise_filter.*
+
+# ===== Word 打开时产生的临时锁文件 =====
+~$*.docx
 
 # ===== HuggingFace 缓存 =====
 ~/.cache/huggingface/

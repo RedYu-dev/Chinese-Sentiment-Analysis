@@ -47,9 +47,27 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+def filter_noise(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    过滤纯数字/符号噪声样本
+
+    ChnSentiCorp 原始数据混入了大量评论 ID（如 "130"、"1116"），
+    这类文本不含任何汉字或英文字母，字面上不存在可判断的情感信息，
+    但保留着随机的正负标签，会同时污染训练和评测。
+
+    判定标准: 清洗后不含任何汉字或英文字母 → 视为噪声剔除。
+    注意: 英文评论（含字母）予以保留，仅剔除纯数字/符号。
+    """
+    before = len(df)
+    has_word = df["text"].str.contains(r"[A-Za-z\u4e00-\u9fa5]", regex=True)
+    df = df[has_word].reset_index(drop=True)
+    logger.info(f"  去除纯数字/符号噪声: {before - len(df)} 条 (剩 {len(df)})")
+    return df
+
+
 def filter_and_clean(df: pd.DataFrame) -> pd.DataFrame:
     """
-    对一个 DataFrame 执行清洗 + 去重 + 空值过滤
+    对一个 DataFrame 执行清洗 + 去噪 + 去重 + 空值过滤
 
     Args:
         df: 包含 text 和 label 列的 DataFrame
@@ -74,17 +92,17 @@ def filter_and_clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df[df["text"].str.len() >= 2]
     logger.info(f"  去除短文本后: {len(df)} 条")
 
+    # 去除纯数字/符号噪声（评论 ID 等，无任何情感信息）
+    df = filter_noise(df)
+
     # 去重（同一个文本的多条评论，只保留一条，标签用多数投票）
     dup_mask = df.duplicated(subset=["text"], keep=False)
     if dup_mask.any():
         dup_df = df[dup_mask]
         logger.info(f"  发现重复文本 {len(dup_df)} 条 → 多数投票去重")
 
-        def _majority_label(group):
-            return group["label"].mode().iloc[0]
-
-        deduped = dup_df.groupby("text", include_groups=False).apply(
-            lambda g: pd.Series({"label": g["label"].mode().iloc[0]})
+        deduped = dup_df.groupby("text")["label"].agg(
+            lambda s: s.mode().iloc[0]
         ).reset_index()
         df = pd.concat([df[~dup_mask], deduped], ignore_index=True)
         logger.info(f"  去重后: {len(df)} 条")
@@ -119,10 +137,7 @@ def check_data_leakage(train_df: pd.DataFrame, dev_df: pd.DataFrame, test_df: pd
         has_leakage = True
 
     if has_leakage:
-        # 清除泄漏
-        dev_df = dev_df[~dev_df["text"].isin(train_texts)].reset_index(drop=True)
-        test_df = test_df[~test_df["text"].isin(train_texts | dev_texts)].reset_index(drop=True)
-        logger.info("  已自动清除泄漏样本")
+        logger.error("  存在跨集重复样本，请检查上游去重逻辑（应在划分前完成全局去重）")
         return False
 
     logger.info("✅ 数据泄漏检查通过")
@@ -152,18 +167,39 @@ def clean_and_save(processed_dir: Optional[str] = None) -> dict:
     logger.info("=" * 50)
     raw_data = download_chnsenticorp()
 
-    # 2. 清洗
+    # 2. 合并后统一清洗（跨 split 一起去重，避免训练/测试泄漏）
     logger.info("\n" + "=" * 50)
-    logger.info("Step 2: 数据清洗")
+    logger.info("Step 2: 数据清洗（合并去重 + 噪声过滤）")
     logger.info("=" * 50)
-    cleaned_data = {}
-    for split, df in raw_data.items():
-        logger.info(f"\n--- 处理 {split} ---")
-        cleaned_data[split] = filter_and_clean(df)
+    merged = pd.concat(list(raw_data.values()), ignore_index=True)
+    logger.info(f"合并后总样本: {len(merged)} 条")
+    cleaned = filter_and_clean(merged)
 
-    # 3. 泄漏检查
+    # 3. 重新分层划分 8:1:1（划分种子固定 42，保证测试集可复现）
     logger.info("\n" + "=" * 50)
-    logger.info("Step 3: 数据泄漏检查")
+    logger.info("Step 3: 分层划分 8:1:1（种子 42）")
+    logger.info("=" * 50)
+    from sklearn.model_selection import train_test_split
+
+    train_df, rest_df = train_test_split(
+        cleaned, test_size=0.2, random_state=42, stratify=cleaned["label"]
+    )
+    dev_df, test_df = train_test_split(
+        rest_df, test_size=0.5, random_state=42, stratify=rest_df["label"]
+    )
+    cleaned_data = {
+        "train": train_df.reset_index(drop=True),
+        "dev": dev_df.reset_index(drop=True),
+        "test": test_df.reset_index(drop=True),
+    }
+    for split, df in cleaned_data.items():
+        logger.info(
+            f"  {split}: {len(df)} 条 (正:{(df['label'] == 1).sum()} 负:{(df['label'] == 0).sum()})"
+        )
+
+    # 4. 泄漏检查
+    logger.info("\n" + "=" * 50)
+    logger.info("Step 4: 数据泄漏检查")
     logger.info("=" * 50)
     check_data_leakage(cleaned_data["train"], cleaned_data["dev"], cleaned_data["test"])
 
