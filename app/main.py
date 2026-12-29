@@ -13,6 +13,7 @@ Streamlit 原型系统 —— 中文情感分类
   - 错误分析: 真实错例展示
 """
 
+import json
 import os
 import sys
 
@@ -477,7 +478,12 @@ def show_error_analysis():
     model = st.selectbox("选择模型", available)
     df = pd.read_csv(os.path.join(pred_dir, f"errors_{model}.csv"))
 
-    total = 1028
+    stats_path = os.path.join(pred_dir, f"error_stats_{model}.json")
+    if os.path.exists(stats_path):
+        with open(stats_path, "r", encoding="utf-8") as f:
+            total = json.load(f)["total"]
+    else:
+        total = len(pd.read_csv(os.path.join(get_project_root(), "data", "processed", "test.csv")))
     col1, col2 = st.columns(2)
     col1.metric("测试集总样本数", total)
     col2.metric("错误数 / 错误率", f"{len(df)} / {len(df) / total * 100:.1f}%")
